@@ -10,6 +10,7 @@
 # Frontend
 node_modules/
 web/node_modules/
+site/dist/
 # The dashboard bundle is a build artifact, embedded at compile time by `make web`.
 web/dist/*
 !web/dist/.gitkeep

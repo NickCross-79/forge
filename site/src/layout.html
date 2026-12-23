@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  {{meta}}
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+  <script src="/site.js" defer></script>
+</head>
+<body class="{{bodyClass}}">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Forge</a>
+      <nav aria-label="Main">
+        <a href="/#what-it-does">What it does</a>
+        <a href="/#pipelines">Pipelines</a>
+        <a href="/docs">Docs</a>
+      </nav>
+      <button class="theme" type="button" aria-label="Switch between light and dark">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg>
+      </button>
+      <a class="btn btn-ink" href="/#set-up">Set up Forge</a>
+    </div>
+  </header>
+  {{body}}
+  <footer class="foot">
+    <div class="wrap">
+      <p><strong>Forge</strong> is free, open source and MIT licensed. Made by <a href="https://seventhlayer.ca">Seventh Layer</a>.</p>
+      <nav aria-label="Footer">
+        <a href="/#set-up">Set up</a>
+        <a href="/docs/pipeline-reference">Pipelines</a>
+        <a href="/docs/cli">Commands</a>
+        <a href="/docs/security">Security</a>
+        <a href="/docs/troubleshooting">Troubleshooting</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

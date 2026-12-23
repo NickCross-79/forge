@@ -208,7 +208,12 @@ internal/
   api              REST + SSE + the embedded dashboard
   cli              commands
 web/               React + TypeScript dashboard
+site/              the public website, built from docs/ and examples/
 ```
+
+The website is separate from the binary. `npm ci --prefix site` once, then
+`npm run preview --prefix site` serves it on http://localhost:4000. Vercel
+builds it from the repository root using `vercel.json`.
 
 ## Zero cost, for real
 
