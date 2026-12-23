@@ -16,9 +16,8 @@ const at = (path) => new URL(path, import.meta.url);
 const read = (path) => readFile(at(path), 'utf8');
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-// Vercel sets this to the project's own domain. Without it, addresses stay relative.
-const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const origin = host ? `https://${host}` : '';
+// The public address, used in link previews, the sitemap and by search engines.
+const origin = 'https://forge.seventhlayer.ca';
 
 const DOCS = [
   ['pipeline-reference', 'Pipeline reference', 'Every key you can use in a pipeline file, with defaults and examples.'],
@@ -72,12 +71,12 @@ const layout = await read('src/layout.html');
 const page = ({ path, title, description, body, bodyClass = '', noindex = false }) => {
   const url = `${origin}${path}`;
   const meta = [
-    origin && !noindex && `<link rel="canonical" href="${url}">`,
+    !noindex && `<link rel="canonical" href="${url}">`,
     noindex && '<meta name="robots" content="noindex">',
     `<meta property="og:title" content="${escape(title)}">`,
     `<meta property="og:description" content="${escape(description)}">`,
     '<meta property="og:type" content="website">',
-    origin && `<meta property="og:url" content="${url}">`,
+    `<meta property="og:url" content="${url}">`,
     `<meta property="og:image" content="${origin}/og.png">`,
     '<meta name="twitter:card" content="summary_large_image">',
   ].filter(Boolean).join('\n  ');
@@ -152,8 +151,6 @@ await writeFile(at('dist/404.html'), page({
 }));
 
 const paths = ['/', '/docs', ...DOCS.map(([file]) => `/docs/${file}`)];
-await writeFile(at('dist/robots.txt'), `User-agent: *\nAllow: /\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ''}`);
-if (origin) {
-  await writeFile(at('dist/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${origin}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
-}
+await writeFile(at('dist/robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+await writeFile(at('dist/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${origin}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 console.log(`Built ${paths.length} pages into site/dist`);
