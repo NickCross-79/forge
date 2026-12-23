@@ -45,7 +45,7 @@ in parallel where it can, and show you exactly what happened.
 
 ## Install
 
-Requires [Go 1.24+](https://go.dev/dl/) and, to build the dashboard,
+Requires [Go 1.25+](https://go.dev/dl/) and, to build the dashboard,
 [Node 20+](https://nodejs.org).
 
 ```bash

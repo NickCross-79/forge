@@ -44,6 +44,13 @@
   --st-manual: #bc8cff;
   --st-manual-bg: rgba(188, 140, 255, 0.13);
 
+  /* The job graph looks colours up by status name, so every status needs one.
+     These two share another status's colours, in both themes. */
+  --st-retrying: var(--st-queued);
+  --st-retrying-bg: var(--st-queued-bg);
+  --st-awaiting_manual: var(--st-manual);
+  --st-awaiting_manual-bg: var(--st-manual-bg);
+
   --radius: 8px;
   --radius-sm: 5px;
   --radius-lg: 12px;
