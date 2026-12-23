@@ -8,6 +8,7 @@ import {
   percent,
   pluralise,
   splitLogLines,
+  jobSpans,
   statusLabel,
 } from "./format";
 
@@ -130,5 +131,27 @@ describe("splitLogLines", () => {
 
   it("returns nothing for empty content", () => {
     expect(splitLogLines("")).toEqual([]);
+  });
+});
+
+describe("jobSpans", () => {
+  const at = (s: number) => new Date(1_700_000_000_000 + s * 1000).toISOString();
+  const job = (name: string, from?: number, to?: number) => ({
+    name,
+    started_at: from === undefined ? undefined : at(from),
+    finished_at: to === undefined ? undefined : at(to),
+    duration_ms: 0,
+  });
+
+  it("places jobs on one clock and leaves out those that never started", () => {
+    const { total, byName } = jobSpans([job("a", 0, 1), job("b", 1, 4), job("c")]);
+    expect(total).toBe(4000);
+    expect(byName.get("b")).toEqual({ left: 25, width: 75, ms: 3000 });
+    expect(byName.has("c")).toBe(false);
+  });
+
+  it("runs an unfinished job up to now", () => {
+    const { byName } = jobSpans([job("a", 0)], 1_700_000_002_000);
+    expect(byName.get("a")?.ms).toBe(2000);
   });
 });

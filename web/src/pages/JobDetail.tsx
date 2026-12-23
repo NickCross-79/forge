@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, downloadUrl, type Stream } from "../api";
-import { Crumbs, ErrorBanner, LogViewer, Panel, StatusBadge, Tile } from "../components";
+import { ErrorBanner, Facts, Live, LogViewer, PageHead, Panel, StatusBadge } from "../components";
 import { formatBytes, formatDuration, formatTimestamp, isActive } from "../format";
 import { useFetch, useLogStream, useTitle } from "../hooks";
 
@@ -38,27 +38,17 @@ export default function JobDetail() {
 
   return (
     <>
-      <div className="topbar">
-        <Crumbs
-          items={[
-            { label: "Runs", to: "/runs" },
-            { label: `Run ${runId}`, to: `/runs/${runId}` },
-            { label: job?.name ?? "…" },
-          ]}
-        />
-        <div className="topbar-spacer" />
-        {live && (
-          <span className="muted small row" style={{ gap: 6 }}>
-            <span
-              className="dot"
-              style={{ background: connected ? "var(--st-running)" : "var(--st-queued)" }}
-            />
-            {connected ? "streaming" : "connecting"}
-          </span>
-        )}
-      </div>
+      <PageHead
+        title={job?.name ?? "…"}
+        parents={[
+          { label: "Runs", to: "/runs" },
+          { label: `Run ${runId}`, to: `/runs/${runId}` },
+        ]}
+      >
+        {live && <Live connected={connected} />}
+      </PageHead>
 
-      <div className="content stack">
+      <div className="stack">
         <ErrorBanner error={error} />
 
         {job?.error && (
@@ -68,20 +58,17 @@ export default function JobDetail() {
           </div>
         )}
 
-        <div className="grid grid-tiles">
-          <Tile label="Status" value={job ? job.status.replace("_", " ") : "—"} tone={job?.status} />
-          <Tile label="Duration" value={formatDuration(job?.duration_ms)} />
-          <Tile
-            label="Attempts"
-            value={job ? `${job.attempts}/${job.max_attempts}` : "—"}
-            note={job && job.attempts > 1 ? "retried" : undefined}
+        {job && (
+          <Facts
+            items={[
+              ["Status", <StatusBadge status={job.status} />],
+              ["Duration", formatDuration(job.duration_ms)],
+              ["Attempts", `${job.attempts} of ${job.max_attempts}`],
+              ["Exit code", job.exit_code ?? "—"],
+              ["Stage", job.stage],
+            ]}
           />
-          <Tile
-            label="Exit code"
-            value={job?.exit_code != null ? job.exit_code : "—"}
-            tone={job?.exit_code ? "failed" : undefined}
-          />
-        </div>
+        )}
 
         <Panel bodyless>
           <div className="tabs">
@@ -90,29 +77,28 @@ export default function JobDetail() {
               onClick={() => setStream("stdout")}
             >
               stdout
-              <span className="tab-count">{formatBytes(bytesFor("stdout"))}</span>
+              <span>{formatBytes(bytesFor("stdout"))}</span>
             </button>
             <button
               className={`tab${stream === "stderr" ? " active" : ""}`}
               onClick={() => setStream("stderr")}
             >
               stderr
-              <span className="tab-count">{formatBytes(bytesFor("stderr"))}</span>
+              <span>{formatBytes(bytesFor("stderr"))}</span>
             </button>
           </div>
-          <div style={{ padding: 16 }}>
+          <>
             {truncated && (
-              <div className="notice" style={{ marginBottom: 10 }}>
+              <div className="panel-foot" style={{ borderTop: 0 }}>
                 This stream hit the configured size limit and was truncated.
               </div>
             )}
             <LogViewer
               content={content}
-              stream={stream}
               follow={live}
-              empty={live ? "Waiting for output…" : "No output captured on this stream."}
+              empty={live ? "Waiting for output…" : "Nothing was printed here."}
             />
-          </div>
+          </>
         </Panel>
 
         {attempts.length > 1 && (
@@ -138,8 +124,8 @@ export default function JobDetail() {
                       </td>
                       <td className="num">{formatDuration(a.duration_ms)}</td>
                       <td className="num">{a.exit_code ?? "—"}</td>
-                      <td className="muted small">{formatTimestamp(a.started_at)}</td>
-                      <td className="muted small">{a.error || "—"}</td>
+                      <td className="muted">{formatTimestamp(a.started_at)}</td>
+                      <td className="muted">{a.error || "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -164,7 +150,7 @@ export default function JobDetail() {
                     <tr key={a.id}>
                       <td className="mono">{a.path}</td>
                       <td className="num">{formatBytes(a.size)}</td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="end">
                         <a className="btn btn-sm" href={downloadUrl(a.id)} download>
                           Download
                         </a>
@@ -180,19 +166,17 @@ export default function JobDetail() {
         {job && (
           <Panel title="Details">
             <dl className="kv">
-              <dt>Stage</dt>
-              <dd>{job.stage}</dd>
               <dt>Executor</dt>
               <dd>
                 {job.executor}
-                {job.image && <span className="mono subtle"> · {job.image}</span>}
+                {job.image && <span className="mono muted"> {job.image}</span>}
               </dd>
               <dt>Depends on</dt>
-              <dd>{job.needs.length > 0 ? job.needs.join(", ") : "nothing"}</dd>
+              <dd>{job.needs.length > 0 ? job.needs.join(", ") : "Nothing"}</dd>
               <dt>Allow failure</dt>
-              <dd>{job.allow_failure ? "yes" : "no"}</dd>
+              <dd>{job.allow_failure ? "Yes" : "No"}</dd>
               <dt>Manual</dt>
-              <dd>{job.manual ? "yes" : "no"}</dd>
+              <dd>{job.manual ? "Yes" : "No"}</dd>
               <dt>Started</dt>
               <dd>{formatTimestamp(job.started_at)}</dd>
               <dt>Finished</dt>

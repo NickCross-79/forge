@@ -1,6 +1,7 @@
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useFetch } from "./hooks";
 import { api } from "./api";
+import { pluralise } from "./format";
 import Overview from "./pages/Overview";
 import Pipelines from "./pages/Pipelines";
 import PipelineDetail from "./pages/PipelineDetail";
@@ -11,68 +12,54 @@ import Artifacts from "./pages/Artifacts";
 import SettingsPage from "./pages/Settings";
 
 const NAV = [
-  { to: "/", label: "Overview", icon: "◈", end: true },
-  { to: "/pipelines", label: "Pipelines", icon: "⌥" },
-  { to: "/runs", label: "Runs", icon: "▤" },
-  { to: "/artifacts", label: "Artifacts", icon: "⬓" },
-  { to: "/settings", label: "Settings", icon: "⚙" },
+  { to: "/", label: "Overview", end: true },
+  { to: "/pipelines", label: "Pipelines" },
+  { to: "/runs", label: "Runs" },
+  { to: "/artifacts", label: "Artifacts" },
+  { to: "/settings", label: "Settings" },
 ];
 
 export default function App() {
-  // A slow poll of health drives the connection indicator and the active-run
-  // count in the sidebar, which is the cheapest way to show the server is alive.
-  const { data: health } = useFetch(() => api.health(), [], 5000);
+  // A slow poll of health is the cheapest way to show that the server is alive
+  // and whether anything is running.
+  const { data: health, error } = useFetch(() => api.health(), [], 5000);
   const activeRuns = health?.active_runs?.length ?? 0;
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">
+    <>
+      <header className="wrap masthead">
+        <Link className="brand" to="/">
           <span className="brand-mark">
-            <svg viewBox="4 9 57 46" width="16" height="13" fill="currentColor" aria-hidden="true">
+            <svg viewBox="4 9 57 46" width="20" height="16" fill="currentColor" aria-hidden="true">
               <path d="M4 9h57c-1.2 10-9.5 15.5-22 15.5h-7V31h14v9.5H32.2c1 5.2 4.8 8 11.8 8.5v6H6v-6c8-.6 12-4.8 12-12.5V22H4z" />
             </svg>
           </span>
-          <span>forge</span>
-        </div>
+          Forge
+        </Link>
+        {error ? (
+          <span className="status st-failed">
+            <span className="dot" />
+            Can’t reach Forge
+          </span>
+        ) : activeRuns > 0 ? (
+          <Link className="status st-running" to="/runs">
+            <span className="dot" />
+            {pluralise(activeRuns, "run")} in progress
+          </Link>
+        ) : null}
+      </header>
 
-        <nav className="nav">
-          <div className="nav-label">Workspace</div>
+      <nav className="nav" aria-label="Main">
+        <div className="wrap">
           {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => (isActive ? "active" : "")}
-            >
-              <span className="nav-icon" aria-hidden="true">
-                {item.icon}
-              </span>
+            <NavLink key={item.to} to={item.to} end={item.end}>
               {item.label}
             </NavLink>
           ))}
-        </nav>
-
-        <div className="sidebar-foot">
-          <div className="row" style={{ gap: 6 }}>
-            <span
-              className="dot"
-              style={{
-                background: health ? "var(--st-success)" : "var(--st-failed)",
-              }}
-            />
-            {health ? "connected" : "disconnected"}
-          </div>
-          {activeRuns > 0 && (
-            <div>
-              {activeRuns} run{activeRuns === 1 ? "" : "s"} in flight
-            </div>
-          )}
-          <div>local · $0/month</div>
         </div>
-      </aside>
+      </nav>
 
-      <main className="main">
+      <main className="wrap">
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/pipelines" element={<Pipelines />} />
@@ -85,6 +72,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-    </div>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 /** Formatting helpers shared by every view, kept pure so they can be tested. */
 
-import type { Status } from "./api";
+import type { Job, Status } from "./api";
 
 /** formatDuration renders a millisecond count the way a person reads a clock. */
 export function formatDuration(ms: number | undefined | null): string {
@@ -40,7 +40,7 @@ export function formatRelative(iso: string | undefined | null, now = Date.now())
   if (diff < 0) return "just now";
 
   const seconds = Math.floor(diff / 1000);
-  if (seconds < 45) return "just now";
+  if (seconds < 60) return "just now";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
@@ -68,6 +68,12 @@ export function formatTimestamp(iso: string | undefined | null): string {
 /** statusLabel turns a status into display text. */
 export function statusLabel(status: Status): string {
   return status === "awaiting_manual" ? "awaiting approval" : status;
+}
+
+/** statusTitle is statusLabel with a capital, for when it stands on its own. */
+export function statusTitle(status: Status): string {
+  const label = statusLabel(status);
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 /** isTerminal reports whether a status will no longer change. */
@@ -110,4 +116,38 @@ export function splitLogLines(content: string, startAt = 1): LogLine[] {
     text,
     command: text.startsWith("$ "),
   }));
+}
+
+/**
+ * jobSpans places each job that has started on a shared clock, as percentages of
+ * the whole. `now` stands in for the end of a job that is still going.
+ */
+export function jobSpans(
+  jobs: Pick<Job, "name" | "started_at" | "finished_at" | "duration_ms">[],
+  now?: number,
+): { total: number; byName: Map<string, { left: number; width: number; ms: number }> } {
+  const times = jobs.flatMap((job) => {
+    const start = Date.parse(job.started_at ?? "");
+    if (Number.isNaN(start)) return [];
+    const finished = Date.parse(job.finished_at ?? "");
+    const end = Number.isNaN(finished) ? (now ?? start + job.duration_ms) : finished;
+    return [{ name: job.name, start, end: Math.max(start, end) }];
+  });
+  if (times.length === 0) return { total: 0, byName: new Map() };
+
+  const first = Math.min(...times.map((t) => t.start));
+  const total = Math.max(1, ...times.map((t) => t.end - first));
+  return {
+    total,
+    byName: new Map(
+      times.map((t) => [
+        t.name,
+        {
+          left: ((t.start - first) / total) * 100,
+          width: ((t.end - t.start) / total) * 100,
+          ms: t.end - t.start,
+        },
+      ]),
+    ),
+  };
 }

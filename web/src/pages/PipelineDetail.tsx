@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
-import { Crumbs, Empty, ErrorBanner, JobGraph, Panel, StatusBadge } from "../components";
+import { Empty, ErrorBanner, JobGraph, PageHead, Panel, StatusBadge } from "../components";
 import { formatDuration, formatRelative } from "../format";
 import { useFetch, useTitle } from "../hooks";
 
@@ -58,37 +58,36 @@ export default function PipelineDetail() {
 
   return (
     <>
-      <div className="topbar">
-        <Crumbs
-          items={[{ label: "Pipelines", to: "/pipelines" }, { label: pipeline?.name ?? "…" }]}
-        />
-        <div className="topbar-spacer" />
-        <button className="btn btn-sm" onClick={() => setShowSpec((v) => !v)}>
+      <PageHead
+        title={pipeline?.name ?? "…"}
+        parents={[{ label: "Pipelines", to: "/pipelines" }]}
+      >
+        <button className="btn" onClick={() => setShowSpec((v) => !v)}>
           {showSpec ? "Hide YAML" : "View YAML"}
         </button>
-        <button className="btn btn-sm btn-primary" disabled={starting} onClick={() => void start()}>
+        <button className="btn btn-primary" disabled={starting} onClick={() => void start()}>
           {starting ? "Starting…" : "Run pipeline"}
         </button>
-      </div>
+      </PageHead>
 
-      <div className="content stack">
+      <div className="stack">
         <ErrorBanner error={error ?? startError ?? data?.spec_error} />
 
         {layers.length > 0 && (
           <Panel title="Job graph" bodyless>
             <JobGraph layers={layers} jobs={placeholderJobs} edges={edges} />
-            <div className="panel-body" style={{ borderTop: "1px solid var(--border)" }}>
-              <span className="muted small">
-                Columns run left to right. A dashed edge is ordering implied by stages; a solid
-                edge is an explicit <code className="mono">needs</code>.
-              </span>
-            </div>
+            {edges.some((e) => e.implicit) && (
+              <div className="panel-foot">
+                A solid line is a job’s own <code>needs</code>. A dashed line is the order of the
+                stages.
+              </div>
+            )}
           </Panel>
         )}
 
         {showSpec && pipeline && (
-          <Panel title="pipeline definition">
-            <pre className="logs" style={{ padding: 14, margin: 0 }}>
+          <Panel title="Pipeline file" bodyless>
+            <pre className="logs spec">
               {pipeline.spec_yaml}
             </pre>
           </Panel>
@@ -114,29 +113,29 @@ export default function PipelineDetail() {
                 <tbody>
                   {summaries.map((job) => (
                     <tr key={job.name}>
-                      <td style={{ fontWeight: 540 }}>
+                      <td className="name">
                         {job.name}
                         {job.if && (
-                          <div className="mono subtle small">if: {job.if}</div>
+                          <div className="mono muted">if: {job.if}</div>
                         )}
                       </td>
                       <td className="muted">{job.stage}</td>
-                      <td className="muted small">
+                      <td className="muted">
                         {(job.needs ?? []).length > 0 ? job.needs.join(", ") : "—"}
-                        {job.implicit_needs && <span className="subtle"> (by stage)</span>}
+                        {job.implicit_needs && " (by stage)"}
                       </td>
-                      <td className="muted small">
+                      <td className="muted">
                         {job.executor}
-                        {job.image && <div className="mono subtle">{job.image}</div>}
+                        {job.image && <div className="mono muted">{job.image}</div>}
                       </td>
-                      <td className="muted small">
+                      <td className="muted">
                         {job.when}
                         {job.allow_failure && (
-                          <div className="subtle">allow_failure</div>
+                          <div>allowed to fail</div>
                         )}
                       </td>
                       <td className="num">{job.retries}</td>
-                      <td className="mono subtle small">
+                      <td className="mono muted">
                         {job.artifacts?.join(", ") || "—"}
                       </td>
                     </tr>
@@ -178,14 +177,14 @@ export default function PipelineDetail() {
                         <StatusBadge status={run.status} />
                       </td>
                       <td>
-                        <Link to={`/runs/${run.id}`} className="num" style={{ fontWeight: 560 }}>
+                        <Link to={`/runs/${run.id}`} className="name num">
                           #{run.number}
                         </Link>
                       </td>
                       <td className="num">{formatDuration(run.duration_ms)}</td>
-                      <td className="muted small">{formatRelative(run.started_at)}</td>
-                      <td className="muted small">{run.trigger}</td>
-                      <td className="muted small">{run.error || "—"}</td>
+                      <td className="muted num">{formatRelative(run.started_at)}</td>
+                      <td className="muted">{run.trigger}</td>
+                      <td className="muted">{run.error || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

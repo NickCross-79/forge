@@ -150,9 +150,9 @@ More examples in **[`examples/`](examples/)**: [parallel fan-out](examples/paral
 
 ## The dashboard
 
-`forge serve` opens a local dashboard on `127.0.0.1:7777`: an overview with
-success rate and duration trend, the job graph drawn as a DAG, live log
-streaming over SSE, artifact downloads, run history, and manual-job approval.
+`forge serve` opens a local dashboard on `127.0.0.1:7777`: every run
+as a timeline of its jobs and as a graph, live log streaming over SSE, artifact
+downloads, run history and times, and manual-job approval.
 
 It is served from the binary itself — there is nothing else to start.
 

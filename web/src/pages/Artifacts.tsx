@@ -1,5 +1,5 @@
 import { api, downloadUrl } from "../api";
-import { Empty, ErrorBanner, Panel } from "../components";
+import { Empty, ErrorBanner, PageHead, Panel } from "../components";
 import { formatBytes, formatRelative, pluralise } from "../format";
 import { useFetch, useTitle } from "../hooks";
 import { Link } from "react-router-dom";
@@ -33,22 +33,20 @@ export default function Artifacts() {
 
   return (
     <>
-      <div className="topbar">
-        <h1>Artifacts</h1>
-        <div className="topbar-spacer" />
-        <span className="muted small">
-          {pluralise(rows.length, "file")} · {formatBytes(totalBytes)}
+      <PageHead title="Artifacts">
+        <span className="muted">
+          {pluralise(rows.length, "file")}, {formatBytes(totalBytes)}
         </span>
-      </div>
+      </PageHead>
 
-      <div className="content stack">
+      <div className="stack">
         <ErrorBanner error={error} />
 
         <Panel bodyless>
           {rows.length === 0 ? (
             <Empty title={loading ? "Loading…" : "No artifacts collected"}>
               {!loading && (
-                <p className="muted">
+                <p>
                   Add an <code>artifacts.paths</code> block to a job to keep files after it runs.
                 </p>
               )}
@@ -79,8 +77,8 @@ export default function Artifacts() {
                       <td className="muted">{artifact.job_name}</td>
                       <td className="mono">{artifact.path}</td>
                       <td className="num">{formatBytes(artifact.size)}</td>
-                      <td className="muted small">{formatRelative(artifact.created_at)}</td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="muted num">{formatRelative(artifact.created_at)}</td>
+                      <td className="end">
                         <a className="btn btn-sm" href={downloadUrl(artifact.id)} download>
                           Download
                         </a>
@@ -93,7 +91,7 @@ export default function Artifacts() {
           )}
         </Panel>
 
-        <p className="muted small">
+        <p className="muted">
           Showing artifacts from the {RUN_WINDOW} most recent runs. Older artifacts stay on disk
           until their retention window expires or <code>forge prune</code> removes them.
         </p>

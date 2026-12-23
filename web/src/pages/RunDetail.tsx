@@ -1,14 +1,23 @@
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, downloadUrl } from "../api";
-import { Crumbs, Empty, ErrorBanner, JobGraph, Panel, StatusBadge, Tile } from "../components";
+import {
+  Empty,
+  ErrorBanner,
+  Facts,
+  JobGraph,
+  Live,
+  PageHead,
+  Panel,
+  StatusBadge,
+  Timeline,
+} from "../components";
 import { formatBytes, formatDuration, formatRelative, formatTimestamp, isActive } from "../format";
 import { useEventStream, useFetch, useTitle } from "../hooks";
 
 export default function RunDetail() {
   const { id } = useParams();
   const runId = Number(id);
-  const [selected, setSelected] = useState<string | undefined>();
   const [actionError, setActionError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -59,28 +68,19 @@ export default function RunDetail() {
 
   return (
     <>
-      <div className="topbar">
-        <Crumbs
-          items={[
-            { label: "Runs", to: "/runs" },
-            { label: run ? `${run.pipeline_name} #${run.number}` : "…" },
-          ]}
-        />
-        <div className="topbar-spacer" />
+      <PageHead
+        title={run ? `${run.pipeline_name} #${run.number}` : "…"}
+        parents={[{ label: "Runs", to: "/runs" }]}
+      >
+        {live && <Live connected={connected} />}
         {live && (
-          <span className="muted small row" style={{ gap: 6 }}>
-            <span className="dot" style={{ background: connected ? "var(--st-running)" : "var(--st-queued)" }} />
-            {connected ? "live" : "reconnecting"}
-          </span>
-        )}
-        {live && (
-          <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => void cancel()}>
+          <button className="btn btn-danger" disabled={busy} onClick={() => void cancel()}>
             Cancel run
           </button>
         )}
-      </div>
+      </PageHead>
 
-      <div className="content stack">
+      <div className="stack">
         <ErrorBanner error={error ?? actionError} />
 
         {awaiting.length > 0 && (
@@ -90,12 +90,12 @@ export default function RunDetail() {
                 ? `Job "${awaiting[0]!.name}" is waiting for approval.`
                 : `${awaiting.length} jobs are waiting for approval.`}
             </span>
-            <div className="topbar-spacer" />
-            <div className="btn-group">
+            <div className="spacer" />
+            <div className="row">
               {awaiting.map((job) => (
                 <button
                   key={job.id}
-                  className="btn btn-sm btn-primary"
+                  className="btn btn-primary"
                   disabled={busy}
                   onClick={() => void approve(job.name)}
                 >
@@ -108,104 +108,43 @@ export default function RunDetail() {
 
         {run?.error && failed.length > 0 && (
           <div className="error-banner">
-            <strong>{run.error}</strong>
-            <div style={{ marginTop: 6 }}>
+            <strong>{failed.length === 1 ? "One job failed" : `${failed.length} jobs failed`}</strong>
+            <div>
               {failed.map((job) => (
-                <div key={job.id} className="small">
-                  {job.name}
-                  {job.exit_code != null && ` — exit ${job.exit_code}`}
-                  {job.error && `: ${job.error}`}
+                <div key={job.id}>
+                  <Link className="link" to={`/runs/${runId}/jobs/${job.id}`}>
+                    {job.name}
+                  </Link>{" "}
+                  {job.exit_code != null ? `exited with code ${job.exit_code}` : job.error}
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        <div className="grid grid-tiles">
-          <Tile
-            label="Status"
-            value={run ? run.status.replace("_", " ") : "—"}
-            tone={run?.status}
-            note={run ? `trigger: ${run.trigger}` : undefined}
+        {run && (
+          <Facts
+            items={[
+              ["Status", <StatusBadge status={run.status} />],
+              ["Duration", formatDuration(run.duration_ms)],
+              ["Started", formatRelative(run.started_at)],
+              ["Started from", run.trigger],
+              ["Files kept", artifacts.length > 0 ? `${artifacts.length} (${formatBytes(artifacts.reduce((sum, a) => sum + a.size, 0))})` : "None"],
+            ]}
           />
-          <Tile label="Duration" value={formatDuration(run?.duration_ms)} note={formatRelative(run?.started_at)} />
-          <Tile
-            label="Jobs"
-            value={jobs.length}
-            note={`${jobs.filter((j) => j.status === "success").length} passed · ${
-              jobs.filter((j) => j.status === "skipped").length
-            } skipped`}
-          />
-          <Tile
-            label="Artifacts"
-            value={artifacts.length}
-            note={formatBytes(artifacts.reduce((sum, a) => sum + a.size, 0))}
-          />
-        </div>
+        )}
 
-        {data?.layers && data.layers.length > 0 && (
-          <Panel title="Job graph" bodyless>
-            <JobGraph
-              layers={data.layers}
-              jobs={jobs}
-              edges={data.edges ?? []}
-              selected={selected}
-              onSelect={setSelected}
-            />
+        {run && (
+          <Panel title="Jobs" bodyless>
+            {jobs.length === 0 ? <Empty title="No jobs" /> : <Timeline run={run} jobs={jobs} />}
           </Panel>
         )}
 
-        <Panel title="Jobs" bodyless>
-          {jobs.length === 0 ? (
-            <Empty title="No jobs" />
-          ) : (
-            <div className="table-scroll">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Status</th>
-                    <th>Job</th>
-                    <th>Stage</th>
-                    <th>Duration</th>
-                    <th>Attempts</th>
-                    <th>Executor</th>
-                    <th>Detail</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {jobs.map((job) => (
-                    <tr
-                      key={job.id}
-                      className={selected === job.name ? "clickable" : "clickable"}
-                      style={
-                        selected === job.name ? { background: "var(--bg-hover)" } : undefined
-                      }
-                      onMouseEnter={() => setSelected(job.name)}
-                    >
-                      <td>
-                        <StatusBadge status={job.status} />
-                      </td>
-                      <td>
-                        <Link to={`/runs/${runId}/jobs/${job.id}`} style={{ fontWeight: 540 }}>
-                          {job.name}
-                        </Link>
-                      </td>
-                      <td className="muted small">{job.stage}</td>
-                      <td className="num">{formatDuration(job.duration_ms)}</td>
-                      <td className="num">
-                        {job.attempts}/{job.max_attempts}
-                      </td>
-                      <td className="muted small">{job.executor}</td>
-                      <td className="muted small">
-                        {job.error || (job.exit_code != null ? `exit ${job.exit_code}` : "—")}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
+        {data?.layers && data.layers.length > 0 && (
+          <Panel title="Job graph" bodyless>
+            <JobGraph layers={data.layers} jobs={jobs} edges={data.edges ?? []} />
+          </Panel>
+        )}
 
         {artifacts.length > 0 && (
           <Panel title="Artifacts" bodyless>
@@ -226,10 +165,10 @@ export default function RunDetail() {
                       <td className="muted">{a.job_name}</td>
                       <td className="mono">{a.path}</td>
                       <td className="num">{formatBytes(a.size)}</td>
-                      <td className="mono subtle small" title={a.sha256}>
+                      <td className="mono muted" title={a.sha256}>
                         {a.sha256.slice(0, 12)}
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="end">
                         <a className="btn btn-sm" href={downloadUrl(a.id)} download>
                           Download
                         </a>
@@ -249,7 +188,7 @@ export default function RunDetail() {
               <dd className="mono">{run.id}</dd>
               <dt>Pipeline</dt>
               <dd>
-                <Link to={`/pipelines/${run.pipeline_id}`} style={{ color: "var(--accent)" }}>
+                <Link to={`/pipelines/${run.pipeline_id}`} className="link">
                   {run.pipeline_name}
                 </Link>
               </dd>
@@ -260,7 +199,7 @@ export default function RunDetail() {
               <dt>Finished</dt>
               <dd>{formatTimestamp(run.finished_at)}</dd>
               <dt>Workspace</dt>
-              <dd className="mono subtle">{run.work_dir}</dd>
+              <dd className="mono muted">{run.work_dir}</dd>
             </dl>
           </Panel>
         )}

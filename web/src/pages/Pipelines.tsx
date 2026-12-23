@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import { Empty, ErrorBanner, Panel, StatusBadge } from "../components";
+import { Empty, ErrorBanner, PageHead, Panel, StatusBadge } from "../components";
 import { formatDuration, percent } from "../format";
 import { useFetch, useTitle } from "../hooks";
 
@@ -29,23 +29,21 @@ export default function Pipelines() {
 
   return (
     <>
-      <div className="topbar">
-        <h1>Pipelines</h1>
-        <div className="topbar-spacer" />
-        <button className="btn btn-sm" onClick={reload}>
+      <PageHead title="Pipelines">
+        <button className="btn" onClick={reload}>
           Refresh
         </button>
-      </div>
+      </PageHead>
 
-      <div className="content stack">
+      <div className="stack">
         <ErrorBanner error={error ?? startError} />
 
         <Panel bodyless>
           {pipelines.length === 0 ? (
             <Empty title={loading ? "Loading pipelines…" : "No pipelines registered"}>
               {!loading && (
-                <p className="muted">
-                  forge learns about a pipeline the first time it runs one. Try{" "}
+                <p>
+                  Forge learns about a pipeline the first time it runs one. Try{" "}
                   <code>forge run pipeline.yml</code>.
                 </p>
               )}
@@ -71,11 +69,11 @@ export default function Pipelines() {
                     return (
                       <tr key={p.id}>
                         <td>
-                          <Link to={`/pipelines/${p.id}`} style={{ fontWeight: 560 }}>
+                          <Link to={`/pipelines/${p.id}`} className="name">
                             {p.name}
                           </Link>
                           {p.description && (
-                            <div className="muted small">{p.description}</div>
+                            <div className="muted">{p.description}</div>
                           )}
                         </td>
                         <td>
@@ -88,36 +86,32 @@ export default function Pipelines() {
                               <StatusBadge status={p.stats.last_status} />
                             )
                           ) : (
-                            <span className="subtle small">never run</span>
+                            <span className="muted">Never run</span>
                           )}
                         </td>
                         <td className="num">{p.stats.runs}</td>
                         <td>
                           {finished > 0 ? (
-                            <div style={{ minWidth: 92 }}>
-                              <div className="small muted">{percent(rate)}</div>
+                            <>
+                              {percent(rate)}
                               <div className="meter">
                                 <div
-                                  className="meter-fill"
-                                  style={{
-                                    width: `${rate * 100}%`,
-                                    background:
-                                      rate >= 0.8 ? "var(--st-success)" : "var(--st-failed)",
-                                  }}
+                                  className={rate < 0.8 ? "low" : ""}
+                                  style={{ width: `${rate * 100}%` }}
                                 />
                               </div>
-                            </div>
+                            </>
                           ) : (
-                            <span className="subtle">—</span>
+                            <span className="muted">—</span>
                           )}
                         </td>
                         <td className="num">{formatDuration(p.stats.avg_duration_ms)}</td>
-                        <td className="mono subtle" title={p.source_path}>
+                        <td className="mono muted" title={p.source_path}>
                           {p.source_path || "—"}
                         </td>
-                        <td style={{ textAlign: "right" }}>
+                        <td className="end">
                           <button
-                            className="btn btn-sm btn-primary"
+                            className="btn btn-sm"
                             disabled={starting === p.id}
                             onClick={() => void start(p.id)}
                           >

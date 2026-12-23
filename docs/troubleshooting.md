@@ -258,7 +258,8 @@ lsof -i :7777
 ### The dashboard shows stale data
 
 Detail pages use SSE and converge on their own; lists poll every few seconds. If
-something looks stuck, check the connection dot in the sidebar. A hard refresh
+something looks stuck, check the top right corner: it says so if the
+dashboard can’t reach Forge. A hard refresh
 clears a cached `index.html` (assets are content-hashed, so they cannot go
 stale).
 

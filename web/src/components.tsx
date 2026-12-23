@@ -1,38 +1,67 @@
 /** Shared presentational components. */
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Job, Status } from "./api";
-import { formatDuration, splitLogLines, statusLabel } from "./format";
+import type { Job, Run, Status } from "./api";
+import { formatDuration, isActive, jobSpans, splitLogLines, statusLabel, statusTitle } from "./format";
 
 export function StatusBadge({ status }: { status: Status }) {
   return (
-    <span className={`badge st-${status}`}>
+    <span className={`status st-${status}`}>
       <span className="dot" />
-      {statusLabel(status)}
+      {statusTitle(status)}
     </span>
   );
 }
 
-export function Tile({
-  label,
-  value,
-  note,
-  tone,
+/** Live says whether the page is still receiving events for work in progress. */
+export function Live({ connected }: { connected: boolean }) {
+  return (
+    <span className={`status muted small st-${connected ? "running" : "queued"}`}>
+      <span className="dot" />
+      {connected ? "Live" : "Reconnecting"}
+    </span>
+  );
+}
+
+export function PageHead({
+  title,
+  parents,
+  children,
 }: {
-  label: string;
-  value: string | number;
-  note?: string;
-  tone?: Status;
+  title: string;
+  parents?: { label: string; to: string }[];
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="tile">
-      <div className="tile-label">{label}</div>
-      <div className="tile-value" style={tone ? { color: `var(--st-${tone})` } : undefined}>
-        {value}
-      </div>
-      {note && <div className="tile-note">{note}</div>}
+    <div className="page-head">
+      {parents && (
+        <nav className="crumbs" aria-label="Breadcrumb">
+          {parents.map((p, i) => (
+            <Fragment key={p.to}>
+              {i > 0 && <span aria-hidden="true">/</span>}
+              <Link to={p.to}>{p.label}</Link>
+            </Fragment>
+          ))}
+        </nav>
+      )}
+      <h1>{title}</h1>
+      <div className="spacer" />
+      {children}
     </div>
+  );
+}
+
+export function Facts({ items }: { items: [label: string, value: React.ReactNode][] }) {
+  return (
+    <dl className="facts">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -53,7 +82,7 @@ export function Panel({
       {title && (
         <header className="panel-head">
           <h2>{title}</h2>
-          <div className="topbar-spacer" />
+          <div className="spacer" />
           {actions}
         </header>
       )}
@@ -71,17 +100,8 @@ export function Empty({
 }) {
   return (
     <div className="empty">
-      <div className="empty-title">{title}</div>
+      <strong>{title}</strong>
       {children}
-    </div>
-  );
-}
-
-export function Spinner({ label }: { label?: string }) {
-  return (
-    <div className="row muted small">
-      <span className="spinner" />
-      {label ?? "Loading…"}
     </div>
   );
 }
@@ -89,15 +109,77 @@ export function Spinner({ label }: { label?: string }) {
 export function ErrorBanner({ error }: { error: unknown }) {
   if (!error) return null;
   const message = error instanceof Error ? error.message : String(error);
-  return <div className="error-banner">{message}</div>;
+  return (
+    <div className="error-banner" role="alert">
+      {message}
+    </div>
+  );
+}
+
+/* ---------- timeline ---------- */
+
+/**
+ * Timeline lists a run's jobs against the clock: where each bar starts and ends
+ * is when that job did, so parallel work and the slow step are both visible.
+ */
+export function Timeline({ run, jobs }: { run: Run; jobs: Job[] }) {
+  const live = isActive(run.status);
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [live]);
+
+  const spans = jobSpans(jobs, live ? now : undefined);
+
+  return (
+    <div className="timeline">
+      <div className="tl-axis" aria-hidden="true">
+        <div>
+          <span>0s</span>
+          <span>{formatDuration(spans.total)}</span>
+        </div>
+      </div>
+      {jobs.map((job) => {
+        const span = spans.byName.get(job.name);
+        return (
+          <Link className="tl-row" key={job.id} to={`/runs/${job.run_id}/jobs/${job.id}`}>
+            <span className={`tl-name st-${job.status}`} title={statusLabel(job.status)}>
+              <span className="dot" />
+              <span>
+                <b>{job.name}</b>
+                <small>{job.image ? `${job.stage}, in ${job.image}` : job.stage}</small>
+              </span>
+            </span>
+            <span className="tl-track">
+              {span && (
+                <span
+                  className={`tl-bar st-${job.status}`}
+                  style={{ left: `${span.left}%`, width: `${span.width}%` }}
+                />
+              )}
+            </span>
+            <span className="tl-time">
+              {job.status === "success" || job.status === "running"
+                ? formatDuration(span?.ms ?? job.duration_ms)
+                : statusTitle(job.status)}
+              {job.attempts > 1 && <small>{job.attempts} tries</small>}
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
 }
 
 /* ---------- job graph ---------- */
 
-const NODE_W = 168;
-const NODE_H = 46;
-const GAP_X = 60;
-const GAP_Y = 16;
+const NODE_W = 176;
+const NODE_H = 54;
+const GAP_X = 56;
+const GAP_Y = 14;
 const PAD = 12;
 
 /**
@@ -113,14 +195,10 @@ export function JobGraph({
   layers,
   jobs,
   edges,
-  selected,
-  onSelect,
 }: {
   layers: string[][];
   jobs: Job[];
   edges: { from: string; to: string; implicit: boolean }[];
-  selected?: string;
-  onSelect?: (name: string) => void;
 }) {
   const byName = new Map(jobs.map((j) => [j.name, j]));
 
@@ -149,7 +227,7 @@ export function JobGraph({
         width={width}
         height={height}
         viewBox={`0 0 ${width} ${height}`}
-        role="img"
+        role="group"
         aria-label="Job dependency graph"
       >
         <defs>
@@ -162,7 +240,7 @@ export function JobGraph({
             markerHeight="6"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--border-strong)" />
+            <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--rule-strong)" />
           </marker>
         </defs>
 
@@ -191,44 +269,35 @@ export function JobGraph({
             if (!p) return null;
             const job = byName.get(name);
             const status = job?.status ?? "queued";
-            const isSelected = selected === name;
-            return (
-              <g
-                key={name}
-                className="graph-node"
-                transform={`translate(${p.x}, ${p.y})`}
-                onClick={() => onSelect?.(name)}
-              >
-                <rect
-                  width={NODE_W}
-                  height={NODE_H}
-                  rx={7}
-                  fill={`var(--st-${status}-bg)`}
-                  stroke={isSelected ? "var(--accent)" : `var(--st-${status})`}
-                  strokeWidth={isSelected ? 2 : 1}
-                />
-                {/* A status stripe on the leading edge keeps the state readable
-                    even when the fill wash is subtle. */}
-                <rect width={3} height={NODE_H} rx={1.5} fill={`var(--st-${status})`} />
-                <text
-                  x={13}
-                  y={19}
-                  fontSize={12.5}
-                  fontWeight={570}
-                  fill="var(--fg)"
-                  clipPath="inset(0 0 0 0)"
-                >
-                  {name.length > 20 ? `${name.slice(0, 19)}…` : name}
+            const node = (
+              <g className={`graph-node st-${status}`} transform={`translate(${p.x}, ${p.y})`}>
+                <title>{name}</title>
+                <rect width={NODE_W} height={NODE_H} rx={6} />
+                <circle cx={17} cy={18.5} r={4.5} />
+                <text className="graph-name" x={31} y={23}>
+                  {name.length > 18 ? `${name.slice(0, 17)}…` : name}
                 </text>
-                <text x={13} y={34} fontSize={11} fill={`var(--st-${status})`}>
-                  {statusLabel(status)}
+                <text x={31} y={42}>
+                  {/* A job with no id belongs to a pipeline, not a run: it has a
+                      stage but no outcome yet. */}
+                  {!job?.id
+                    ? job?.stage
+                    : status === "success"
+                      ? formatDuration(job.duration_ms)
+                      : statusTitle(status)}
                 </text>
-                {job && job.duration_ms > 0 && (
-                  <text x={NODE_W - 11} y={34} fontSize={10.5} fill="var(--fg-subtle)" textAnchor="end">
-                    {formatDuration(job.duration_ms)}
-                  </text>
-                )}
               </g>
+            );
+            return job?.id ? (
+              <Link
+                key={name}
+                to={`/runs/${job.run_id}/jobs/${job.id}`}
+                aria-label={`${name}, ${statusLabel(status)}`}
+              >
+                {node}
+              </Link>
+            ) : (
+              <Fragment key={name}>{node}</Fragment>
             );
           }),
         )}
@@ -249,12 +318,10 @@ export function JobGraph({
  */
 export function LogViewer({
   content,
-  stream,
   follow,
   empty,
 }: {
   content: string;
-  stream: "stdout" | "stderr";
   follow: boolean;
   empty?: string;
 }) {
@@ -277,7 +344,7 @@ export function LogViewer({
   const lines = splitLogLines(content);
 
   return (
-    <div className={`logs log-${stream}`} ref={ref} onScroll={onScroll}>
+    <div className="logs" ref={ref} onScroll={onScroll}>
       {lines.length === 0 ? (
         <div className="log-empty">{empty ?? "No output captured."}</div>
       ) : (
@@ -292,42 +359,51 @@ export function LogViewer({
   );
 }
 
-/* ---------- misc ---------- */
+/* ---------- run times ---------- */
 
-export function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
-  return (
-    <nav className="crumbs">
-      {items.map((item, i) => (
-        <span key={`${item.label}-${i}`} className="row" style={{ gap: 7 }}>
-          {i > 0 && <span className="subtle">/</span>}
-          {item.to ? <Link to={item.to}>{item.label}</Link> : <span className="fg">{item.label}</span>}
-        </span>
-      ))}
-    </nav>
-  );
-}
+type DurationPoint = {
+  run_id: number;
+  duration_ms: number;
+  status: Status;
+  pipeline: string;
+  number: number;
+};
 
-/** DurationBars is a compact trend of recent run durations, coloured by outcome. */
-export function DurationBars({
-  points,
-}: {
-  points: { run_id: number; duration_ms: number; status: Status; pipeline: string; number: number }[];
-}) {
+/** DurationBars compares recent run times. Pointing at a bar names its run. */
+export function DurationBars({ points }: { points: DurationPoint[] }) {
+  const [picked, setPicked] = useState<DurationPoint | null>(null);
+
   if (points.length === 0) {
-    return <div className="muted small">No finished runs yet.</div>;
+    return <div className="muted">No finished runs yet.</div>;
   }
   const max = Math.max(...points.map((p) => p.duration_ms), 1);
+  const describe = (p: DurationPoint) =>
+    `${p.pipeline} #${p.number}: ${statusLabel(p.status)} in ${formatDuration(p.duration_ms)}`;
+
   return (
-    <div className="bars">
-      {points.map((p) => (
-        <Link
-          key={p.run_id}
-          to={`/runs/${p.run_id}`}
-          className={`bar ${p.status}`}
-          style={{ height: `${Math.max(4, (p.duration_ms / max) * 100)}%` }}
-          title={`${p.pipeline} #${p.number} — ${formatDuration(p.duration_ms)} (${p.status})`}
-        />
-      ))}
-    </div>
+    <>
+      <div className="bars" onMouseLeave={() => setPicked(null)}>
+        {points.map((p) => (
+          <Link
+            key={p.run_id}
+            to={`/runs/${p.run_id}`}
+            className={`bar ${p.status}`}
+            aria-label={describe(p)}
+            onMouseEnter={() => setPicked(p)}
+            onFocus={() => setPicked(p)}
+            onBlur={() => setPicked(null)}
+          >
+            <span style={{ height: `${Math.max(4, (p.duration_ms / max) * 100)}%` }} />
+          </Link>
+        ))}
+      </div>
+      <p className="bar-note">
+        {picked
+          ? describe(picked)
+          : points.length === 1
+            ? "The last run"
+            : `The last ${points.length} runs, newest on the right`}
+      </p>
+    </>
   );
 }

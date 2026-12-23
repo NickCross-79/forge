@@ -164,6 +164,6 @@ export function useLogStream(
 /** useTitle keeps the document title in step with the current view. */
 export function useTitle(title: string): void {
   useEffect(() => {
-    document.title = title ? `${title} · forge` : "forge";
+    document.title = title ? `${title} | Forge` : "Forge";
   }, [title]);
 }

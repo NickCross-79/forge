@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type Status } from "../api";
-import { Empty, ErrorBanner, Panel, StatusBadge } from "../components";
+import { Empty, ErrorBanner, PageHead, Panel, StatusBadge } from "../components";
 import { formatDuration, formatRelative, pluralise } from "../format";
 import { useFetch, useTitle } from "../hooks";
 
@@ -37,23 +37,21 @@ export default function History() {
 
   return (
     <>
-      <div className="topbar">
-        <h1>Runs</h1>
-        <div className="topbar-spacer" />
-        <span className="muted small">{pluralise(total, "run")}</span>
-        <button className="btn btn-sm" onClick={reload}>
+      <PageHead title="Runs">
+        <span className="muted">{pluralise(total, "run")}</span>
+        <button className="btn" onClick={reload}>
           Refresh
         </button>
-      </div>
+      </PageHead>
 
-      <div className="content stack">
+      <div className="stack">
         <ErrorBanner error={error} />
 
-        <div className="row" style={{ flexWrap: "wrap" }}>
+        <div className="segments" role="group" aria-label="Filter by status">
           {FILTERS.map((f) => (
             <button
               key={f.label}
-              className={`btn btn-sm${status === f.value ? " btn-primary" : ""}`}
+              aria-pressed={status === f.value}
               onClick={() => choose(f.value)}
             >
               {f.label}
@@ -85,15 +83,15 @@ export default function History() {
                         <StatusBadge status={run.status as Status} />
                       </td>
                       <td>
-                        <Link to={`/runs/${run.id}`} style={{ fontWeight: 540 }}>
+                        <Link to={`/runs/${run.id}`} className="name">
                           {run.pipeline_name}
                         </Link>
                       </td>
                       <td className="num">#{run.number}</td>
                       <td className="num">{formatDuration(run.duration_ms)}</td>
-                      <td className="muted small">{formatRelative(run.started_at)}</td>
-                      <td className="muted small">{run.trigger}</td>
-                      <td className="muted small">{run.error || "—"}</td>
+                      <td className="muted num">{formatRelative(run.started_at)}</td>
+                      <td className="muted">{run.trigger}</td>
+                      <td className="muted">{run.error || "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -107,7 +105,7 @@ export default function History() {
             <button className="btn btn-sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
               Previous
             </button>
-            <span className="muted small">
+            <span className="muted">
               Page {page + 1} of {pages}
             </span>
             <button
