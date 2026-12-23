@@ -170,8 +170,6 @@ button {
   color: var(--accent-fg);
   display: grid;
   place-items: center;
-  font-size: 13px;
-  font-weight: 800;
   flex: none;
 }
 

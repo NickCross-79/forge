@@ -1,3 +1,5 @@
+<p align="center"><img src="site/src/favicon.svg" alt="" width="88" height="88"></p>
+
 <h1 align="center">forge</h1>
 
 <p align="center">

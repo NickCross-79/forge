@@ -28,7 +28,11 @@ export default function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">F</span>
+          <span className="brand-mark">
+            <svg viewBox="4 9 57 46" width="16" height="13" fill="currentColor" aria-hidden="true">
+              <path d="M4 9h57c-1.2 10-9.5 15.5-22 15.5h-7V31h14v9.5H32.2c1 5.2 4.8 8 11.8 8.5v6H6v-6c8-.6 12-4.8 12-12.5V22H4z" />
+            </svg>
+          </span>
           <span>forge</span>
         </div>
 
