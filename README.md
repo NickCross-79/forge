@@ -214,8 +214,10 @@ site/              the public website, built from docs/ and examples/
 ```
 
 The website is separate from the binary. `npm ci --prefix site` once, then
-`npm run preview --prefix site` serves it on http://localhost:4000. Vercel
-builds it from the repository root using `vercel.json`.
+`npm run preview --prefix site` serves it on http://localhost:4000. To
+deploy it on Vercel, set the project's Root Directory to `site` and keep
+"Include files outside the root directory" on, because the build reads `docs/`
+and `examples/`.
 
 ## Zero cost, for real
 
