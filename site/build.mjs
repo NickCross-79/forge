@@ -1,5 +1,6 @@
 // Builds the site into dist/. The docs pages come from ../docs and the example
 // pipelines from ../examples, so the site can't drift from the project.
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { Marked } from 'marked';
 import hljs from 'highlight.js/lib/core';
@@ -67,6 +68,19 @@ function renderDoc(markdown) {
   return { html, toc };
 }
 
+// Browsers keep styles, scripts and pictures for hours. A fingerprint of the file
+// in each link means a changed file is fetched at once, along with the new page.
+const versions = new Map();
+for (const file of await readdir(at('src/'), { recursive: true })) {
+  if (/\.(css|js|webp|png|svg)$/.test(file)) {
+    versions.set(`/${file}`, createHash('sha256').update(await readFile(at(`src/${file}`))).digest('hex').slice(0, 8));
+  }
+}
+const versioned = (path) => {
+  if (!versions.has(path)) throw new Error(`${path} is linked but isn't in site/src`);
+  return `${path}?v=${versions.get(path)}`;
+};
+
 const layout = await read('src/layout.html');
 const page = ({ path, title, description, body, bodyClass = '', noindex = false }) => {
   const url = `${origin}${path}`;
@@ -77,11 +91,12 @@ const page = ({ path, title, description, body, bodyClass = '', noindex = false 
     `<meta property="og:description" content="${escape(description)}">`,
     '<meta property="og:type" content="website">',
     `<meta property="og:url" content="${url}">`,
-    `<meta property="og:image" content="${origin}/og.png">`,
+    `<meta property="og:image" content="${origin}${versioned('/og.png')}">`,
     '<meta name="twitter:card" content="summary_large_image">',
   ].filter(Boolean).join('\n  ');
   const slots = { title: escape(title), description: escape(description), meta, body, bodyClass };
-  return layout.replace(/\{\{(\w+)\}\}/g, (_, key) => slots[key]);
+  return layout.replace(/\{\{(\w+)\}\}/g, (_, key) => slots[key])
+    .replace(/(<(?:link|script|img)\b[^>]*?\b(?:href|src)=")(\/[^"]+\.(?:css|js|webp|png|svg))"/g, (_, tag, path) => `${tag}${versioned(path)}"`);
 };
 
 await rm(at('dist/'), { recursive: true, force: true });
