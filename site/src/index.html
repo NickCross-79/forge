@@ -9,59 +9,64 @@
       </div>
     </section>
 
-    <section class="demo wrap" aria-labelledby="demo-title">
+    <section class="anvil" aria-labelledby="demo-title">
       <h2 id="demo-title" class="sr">Watch a pipeline run</h2>
-      <div class="rig" id="rig">
-        <div class="rig-top">
-          <fieldset><legend>Jobs at once</legend>
-            <label><input type="radio" name="jobs" value="1"><span>1</span></label>
-            <label><input type="radio" name="jobs" value="2"><span>2</span></label>
-            <label><input type="radio" name="jobs" value="4" checked><span>4</span></label>
-          </fieldset>
-          <label class="check"><input type="checkbox" id="break"> Make the tests fail</label>
-          <button type="button" class="btn btn-ember" id="run">Run it again</button>
-        </div>
-        <div class="rig-body">
+      <div class="face" id="rig">
+        <div class="face-body">
+          <div class="rig-top">
+            <fieldset><legend>Jobs at once</legend>
+              <label><input type="radio" name="jobs" value="1"><span>1</span></label>
+              <label><input type="radio" name="jobs" value="2"><span>2</span></label>
+              <label><input type="radio" name="jobs" value="4" checked><span>4</span></label>
+            </fieldset>
+            <label class="check"><input type="checkbox" id="break"> Make the tests fail</label>
+            <button type="button" class="btn btn-ember" id="run">Run it again</button>
+          </div>
           <div class="bars" id="bars" aria-hidden="true"></div>
-          <pre class="term" id="term" tabindex="0" aria-label="Output of the simulated run"></pre>
         </div>
+        <svg class="horn" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100C97 52 62 100 0 100Z"/></svg>
       </div>
-      <p class="rig-note"><span id="outcome" role="status"></span> This is a simulation of a sample pipeline, scheduled the way Forge would do it.</p>
-    </section>
-
-    <section class="wrap frame what">
-      <h2>What Forge is</h2>
-      <div class="what-text">
-        <p class="lead">CI is usually the last thing you can run yourself. You push, wait, read a log in a browser tab, and push again.</p>
-        <p>Forge is for the loop before that one. It runs a graph of jobs in the right order, side by side where it can, on the computer in front of you. There’s no account to make and no server to look after, and Forge makes no network calls of its own.</p>
-        <p>It’s one program. The command line, the scheduler and the web dashboard are all inside it.</p>
-      </div>
-      <div class="fit">
-        <div>
-          <h3>Use Forge to</h3>
-          <ul>
-            <li>check a change before anyone else sees it</li>
-            <li>find out why a build step fails, without a push for every guess</li>
-            <li>run the same checks as a git hook or from a script</li>
-            <li>keep build logs and files on your own disk</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Keep hosted CI for</h3>
-          <ul>
-            <li>checking everyone’s pull requests in one place</li>
-            <li>spreading work across several machines</li>
-            <li>user accounts and permissions</li>
-            <li>running the same job across a matrix of versions</li>
-          </ul>
-        </div>
+      <div class="wrap waist-row">
+        <div class="waist"><pre class="term" id="term" tabindex="0" aria-label="Output of the simulated run"></pre></div>
+        <p class="rig-note"><span id="outcome" role="status"></span> This is a simulation of a sample pipeline, scheduled the way Forge would do it.</p>
       </div>
     </section>
 
-    <section class="wrap frame" id="what-it-does">
+    <section class="base">
+      <div class="wrap what">
+        <h2>What Forge is</h2>
+        <div class="what-text">
+          <p class="lead">CI is usually the last thing you can run yourself. You push, wait, read a log in a browser tab, and push again.</p>
+          <p>Forge is for the loop before that one. It runs a graph of jobs in the right order, side by side where it can, on the computer in front of you. There’s no account to make and no server to look after, and Forge makes no network calls of its own.</p>
+          <p>It’s one program. The command line, the scheduler and the web dashboard are all inside it.</p>
+        </div>
+        <div class="fit">
+          <div>
+            <h3>Use Forge to</h3>
+            <ul>
+              <li>check a change before anyone else sees it</li>
+              <li>find out why a build step fails, without a push for every guess</li>
+              <li>run the same checks as a git hook or from a script</li>
+              <li>keep build logs and files on your own disk</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Keep hosted CI for</h3>
+            <ul>
+              <li>checking everyone’s pull requests in one place</li>
+              <li>spreading work across several machines</li>
+              <li>user accounts and permissions</li>
+              <li>running the same job across a matrix of versions</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap part" id="what-it-does">
       <h2>What it does</h2>
-      <div class="grid">
-        <article class="cell wide">
+      <div class="jobs">
+        <article class="job">
           <div>
             <h3>Hands files from job to job</h3>
             <p>A job lists the files worth keeping. Forge stores them, then puts them in the workspace of every job that needs it. Each job works in its own copy of your project, so jobs running side by side can’t trip over each other.</p>
@@ -70,31 +75,39 @@
             <span class="fl-job">build</span><span class="fl-pipe"><b>dist/</b></span><span class="fl-out"><span class="fl-job">test</span><span class="fl-job">package</span></span>
           </div>
         </article>
-        <article class="cell">
-          <h3>Keeps secrets out of logs</h3>
-          <p>Values from your secrets file are masked before a log is written to disk, so they never reach the file or the dashboard.</p>
+        <article class="job">
+          <div>
+            <h3>Keeps secrets out of logs</h3>
+            <p>Values from your secrets file are masked before a log is written to disk, so they never reach the file or the dashboard.</p>
+          </div>
           <pre class="mini">$ echo "token is ${API_TOKEN}"
 token is <b>***</b></pre>
         </article>
-        <article class="cell">
-          <h3>Runs on your machine, or in Docker</h3>
-          <p>Commands run in your own shell. Name an image and that job gets a throwaway container. You only need Docker for the jobs that ask for it.</p>
+        <article class="job">
+          <div>
+            <h3>Runs on your machine, or in Docker</h3>
+            <p>Commands run in your own shell. Name an image and that job gets a throwaway container. You only need Docker for the jobs that ask for it.</p>
+          </div>
           <pre class="mini">python:
   <b>image: python:3.12-alpine</b></pre>
         </article>
-        <article class="cell">
-          <h3>Copes when things break</h3>
-          <p>Set retries and timeouts, let a flaky job fail without stopping the rest, and run clean-up whatever happens.</p>
+        <article class="job">
+          <div>
+            <h3>Copes when things break</h3>
+            <p>Set retries and timeouts, let a flaky job fail without stopping the rest, and run clean-up whatever happens.</p>
+          </div>
           <pre class="mini">✔ eventually-succeeds  1.5s
   <b>succeeded after 3 attempts</b></pre>
         </article>
-        <article class="cell">
-          <h3>Waits for your go-ahead</h3>
-          <p>Mark a job as manual and it holds until you approve it, from the dashboard or a second terminal.</p>
+        <article class="job">
+          <div>
+            <h3>Waits for your go-ahead</h3>
+            <p>Mark a job as manual and it holds until you approve it, from the dashboard or a second terminal.</p>
+          </div>
           <pre class="mini">deploy:
   <b>when: manual</b></pre>
         </article>
-        <article class="cell wide">
+        <article class="job">
           <div>
             <h3>Remembers every run</h3>
             <p>Results, logs and files are kept in a folder inside your project. Close the terminal, come back tomorrow, and it’s all still there. Forge clears out old runs when you ask it to.</p>
@@ -109,7 +122,7 @@ token is <b>***</b></pre>
       </div>
     </section>
 
-    <section class="wrap frame dash">
+    <section class="wrap part dash">
       <div class="dash-head">
         <h2>See it in the browser</h2>
         <p><code>forge serve</code> opens a dashboard on your own machine. Follow a run as it happens, read any job’s output, and download what it made.</p>
@@ -120,13 +133,13 @@ token is <b>***</b></pre>
         <button type="button" role="tab" id="tab-overview" aria-controls="shot-overview" aria-selected="false" tabindex="-1">Overview</button>
       </div>
       <div class="shot">
-        <div role="tabpanel" id="shot-run" aria-labelledby="tab-run"><img class="only-light" src="/img/run-light.webp" width="2000" height="1250" loading="lazy" alt="A run in progress in the dashboard: each job is a bar on a timeline, finished jobs in grey and running jobs in orange"><img class="only-dark" src="/img/run-dark.webp" width="2000" height="1250" loading="lazy" alt="A run in progress in the dashboard: each job is a bar on a timeline, finished jobs in grey and running jobs in orange"></div>
+        <div role="tabpanel" id="shot-run" aria-labelledby="tab-run"><img class="only-light" src="/img/run-light.webp" width="2000" height="1250" loading="lazy" alt="A run in progress in the dashboard: each job is a bar on a timeline, finished jobs in blue and purple, running jobs in orange"><img class="only-dark" src="/img/run-dark.webp" width="2000" height="1250" loading="lazy" alt="A run in progress in the dashboard: each job is a bar on a timeline, finished jobs in blue and purple, running jobs in orange"></div>
         <div role="tabpanel" id="shot-job" aria-labelledby="tab-job" hidden><img class="only-light" src="/img/job-light.webp" width="2000" height="1250" loading="lazy" alt="One job in the dashboard, with its captured output"><img class="only-dark" src="/img/job-dark.webp" width="2000" height="1250" loading="lazy" alt="One job in the dashboard, with its captured output"></div>
         <div role="tabpanel" id="shot-overview" aria-labelledby="tab-overview" hidden><img class="only-light" src="/img/overview-light.webp" width="2000" height="1250" loading="lazy" alt="The dashboard overview: the latest run as a timeline, then recent runs and run times"><img class="only-dark" src="/img/overview-dark.webp" width="2000" height="1250" loading="lazy" alt="The dashboard overview: the latest run as a timeline, then recent runs and run times"></div>
       </div>
     </section>
 
-    <section class="wrap frame pipes" id="pipelines">
+    <section class="wrap part pipes" id="pipelines">
       <div class="pipes-text">
         <h2>One file describes it all</h2>
         <p>A pipeline is a list of jobs, the commands each one runs, and which jobs it needs first. Forge works out the order.</p>
@@ -141,7 +154,7 @@ token is <b>***</b></pre>
       </div>
     </section>
 
-    <section class="wrap frame setup" id="set-up">
+    <section class="wrap part setup" id="set-up">
       <div class="setup-head">
         <h2>Set up Forge</h2>
         <p>You build Forge from its source, which takes a few minutes. You’ll need <a href="https://git-scm.com/downloads">Git</a>, Make, <a href="https://go.dev/dl/">Go 1.25 or newer</a> and <a href="https://nodejs.org">Node 20 or newer</a>.</p>
@@ -192,7 +205,7 @@ forge serve --open
       <p class="setup-foot">Now swap the example’s commands for your own. If something goes wrong, <a href="/docs/troubleshooting">troubleshooting</a> covers the common errors.</p>
     </section>
 
-    <section class="wrap frame care">
+    <section class="wrap part care">
       <h2>Read a pipeline before you run it</h2>
       <div>
         <p class="lead">A pipeline runs commands with your permissions, just like a shell script. Forge doesn’t sandbox jobs that run directly on your machine.</p>
@@ -201,7 +214,7 @@ forge serve --open
       </div>
     </section>
 
-    <section class="wrap frame faq">
+    <section class="wrap part faq">
       <h2>Questions</h2>
       <div>
         <details><summary>Can it run my GitHub Actions or GitLab files?</summary><p>No. Forge has its own format. It borrows familiar ideas, such as stages, <code>needs</code> and artifacts, so moving a simple pipeline across is mostly copying commands.</p></details>

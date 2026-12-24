@@ -71,7 +71,7 @@ function run(instant) {
   const plan = schedule(slots, $('break').checked);
   const pending = plan.jobs.filter((j) => j.status !== 'skipped').sort((a, b) => a.start - b.start);
   term.replaceChildren(line(`$ forge run pipeline.yml -j ${slots}`, 't-cmd'), line(`${JOBS.length} job(s), concurrency ${slots}, isolated workspaces`), line(''));
-  $('outcome').textContent = '';
+  $('outcome').textContent = 'Running the pipeline…';
 
   const draw = (now) => {
     while (pending.length && pending[0].start <= now) {

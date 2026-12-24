@@ -27,27 +27,29 @@ export default function App() {
 
   return (
     <>
-      <header className="wrap masthead">
-        <Link className="brand" to="/">
-          <span className="brand-mark">
-            <svg viewBox="4 9 57 46" width="20" height="16" fill="currentColor" aria-hidden="true">
-              <path d="M4 9h57c-1.2 10-9.5 15.5-22 15.5h-7V31h14v9.5H32.2c1 5.2 4.8 8 11.8 8.5v6H6v-6c8-.6 12-4.8 12-12.5V22H4z" />
-            </svg>
-          </span>
-          Forge
-        </Link>
-        {error ? (
-          <span className="status st-failed">
-            <span className="dot" />
-            Can’t reach Forge
-          </span>
-        ) : activeRuns > 0 ? (
-          <Link className="status st-running" to="/runs">
-            <span className="dot" />
-            {pluralise(activeRuns, "run")} in progress
+      <div className="band">
+        <header className="wrap masthead">
+          <Link className="brand" to="/">
+            <span className="brand-mark">
+              <svg viewBox="4 9 57 46" width="20" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M4 9h57c-1.2 10-9.5 15.5-22 15.5h-7V31h14v9.5H32.2c1 5.2 4.8 8 11.8 8.5v6H6v-6c8-.6 12-4.8 12-12.5V22H4z" />
+              </svg>
+            </span>
+            Forge
           </Link>
-        ) : null}
-      </header>
+          {error ? (
+            <span className="status st-failed">
+              <span className="dot" />
+              Can’t reach Forge
+            </span>
+          ) : activeRuns > 0 ? (
+            <Link className="status st-running" to="/runs">
+              <span className="dot" />
+              {pluralise(activeRuns, "run")} in progress
+            </Link>
+          ) : null}
+        </header>
+      </div>
 
       <nav className="nav" aria-label="Main">
         <div className="wrap">

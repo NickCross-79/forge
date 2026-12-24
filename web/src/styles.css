@@ -3,7 +3,7 @@
  *
  * The colours and typefaces are the website's (site/src/styles.css). Surfaces are
  * plain and flat; colour is kept for state. Ember means work is hot, red means it
- * broke, and finished work cools to steel. Both themes remap the same tokens.
+ * broke, and finished work cools to the blue, purple and straw of tempered steel. Both themes remap the same tokens.
  */
 
 @font-face {
@@ -24,16 +24,18 @@
 :root {
   color-scheme: light;
   --ember: #ff7a1a;
-  --soot: #17110d;
+  --soot: #14171b;
 
-  --page: #ffffff;
-  --plate: #f3f5f7;
-  --ink: #17110d;
-  --soft: #57606c;
-  --rule: #dfe3e8;
-  --rule-strong: #c3cad3;
-  --link: #b23c00;
-  --steel: #7d8fa3;
+  --page: #f8fafb;
+  --plate: #e9eef2;
+  --ink: #14171b;
+  --soft: #4d5965;
+  --rule: #d5dde3;
+  --rule-strong: #b3bfc9;
+  --link: #28518c;
+  --steel: #6f8fbd;
+  --temper: linear-gradient(90deg, #5f86bb, #7c78b0 58%, #a9718c 80%, #d6b36c);
+  --band: #ccd5dc;
 
   /* Dot and outline colours, one per status. The job graph looks them up by
      name, so every status the API can send needs one. */
@@ -57,25 +59,26 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #120d0a;
-    --plate: #1d1612;
-    --ink: #f6f1ed;
-    --soft: #b3a79e;
-    --rule: #33281f;
-    --rule-strong: #52443a;
-    --link: #ff9a50;
-    --steel: #8496a9;
+    --page: #1b2128;
+    --plate: #262e37;
+    --ink: #eff3f6;
+    --soft: #aab6c1;
+    --rule: #333d47;
+    --rule-strong: #52606d;
+    --link: #a5c5f2;
+    --steel: #7f9fcb;
+    --band: #2b343d;
 
     --st-success: #63cf88;
     --st-failed: #ff8375;
-    --st-queued: #85786f;
-    --st-skipped: #85786f;
+    --st-queued: #8391a0;
+    --st-skipped: #8391a0;
     --st-cancelled: #e2ad4d;
     --st-awaiting_manual: #82b6ea;
 
-    --hot-wash: #2b1a0e;
-    --bad-wash: #2b1512;
-    --wait-wash: #14202c;
+    --hot-wash: #3a2a1e;
+    --bad-wash: #3a2324;
+    --wait-wash: #20344a;
   }
 }
 
@@ -119,6 +122,10 @@ code {
   margin-inline: auto;
 }
 
+.band {
+  background: var(--band);
+}
+
 .masthead {
   display: flex;
   align-items: center;
@@ -150,8 +157,7 @@ code {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--page);
-  border-bottom: 1px solid var(--rule);
+  background: var(--band);
 }
 
 .nav .wrap {
@@ -180,7 +186,7 @@ code {
 .nav a.active,
 .tab.active {
   color: var(--ink);
-  box-shadow: inset 0 -2px var(--ember);
+  box-shadow: inset 0 -3px var(--ink);
 }
 
 .page-head {
@@ -193,11 +199,11 @@ code {
 
 .page-head h1 {
   margin: 0;
-  font-size: 32px;
-  line-height: 1.15;
-  font-weight: 640;
-  font-stretch: 108%;
-  letter-spacing: -0.03em;
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 780;
+  font-stretch: 68%;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
@@ -547,7 +553,7 @@ code {
   inset-block: 0;
   min-width: 3px;
   border-radius: 3px;
-  background: var(--steel);
+  background: var(--temper);
 }
 
 .tl-bar.st-running,
@@ -919,7 +925,7 @@ a:focus-visible .graph-node rect {
     gap: 20px;
   }
   .page-head h1 {
-    font-size: 27px;
+    font-size: 38px;
   }
   .timeline {
     --cols: 112px minmax(0, 1fr) 56px;
